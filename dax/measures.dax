@@ -1,0 +1,90 @@
+// ============================================================================
+// Script Name : measures.dax
+// Author      : Richard Edwards
+// Description : Core DAX KPIs for SUS vs SLAM Reconciliation, Contract Challenge
+//               Recoveries, HRG4+ Quarantine Risk, Pass-Through Exclusions, and
+//               JAG Endoscopy Quality KPIs.
+//
+// Revision History:
+// Version  Date         Author            Summary
+// -------  -----------  ----------------  ------------------------------------
+// 1.0      28-Nov-2026  Richard Edwards   Initial merged CommissioningDW & JAG DAX measure library
+// ============================================================================
+
+// --- 1. Core SUS vs SLAM Financial Totals ---
+Total SUS Validated Spend (£) = 
+SUM ( Fact_Contract_Reconciliation[SUS_Tariff_Amount] )
+
+Total SLAM Claimed Spend (£) = 
+SUM ( Fact_Contract_Reconciliation[SLAM_Claimed_Amount] )
+
+Net Financial Variance (£) = 
+[Total SLAM Claimed Spend (£)] - [Total SUS Validated Spend (£)]
+
+// --- 2. Contract Challenge & Reconciliation Exception KPIs ---
+SLAM Over-Billing Dispute (£) = 
+CALCULATE (
+    SUM ( Fact_Contract_Reconciliation[Variance_Amount] ),
+    Fact_Contract_Reconciliation[Reconciliation_Status] = "TARIFF_DISPUTE"
+)
+
+Missing in SUS Freeze (£) = 
+CALCULATE (
+    SUM ( Fact_Contract_Reconciliation[SLAM_Claimed_Amount] ),
+    Fact_Contract_Reconciliation[Reconciliation_Status] = "MISSING_IN_SUS"
+)
+
+Total Contract Challenge Recovery (£) = 
+[SLAM Over-Billing Dispute (£)] + [Missing in SUS Freeze (£)]
+
+Unvalidated Claim Value at Risk (£) = 
+CALCULATE (
+    SUM ( Fact_Contract_Reconciliation[SLAM_Claimed_Amount] ),
+    Fact_Contract_Reconciliation[Reconciliation_Status] <> "MATCHED"
+)
+
+Reconciliation Match Rate (%) = 
+DIVIDE (
+    CALCULATE (
+        COUNTROWS ( Fact_Contract_Reconciliation ),
+        Fact_Contract_Reconciliation[Reconciliation_Status] = "MATCHED"
+    ),
+    COUNTROWS ( Fact_Contract_Reconciliation ),
+    0
+)
+
+// --- 3. Pass-Through Exclusions & Overall Contract Position ---
+High-Cost Drugs Spend (£) = 
+CALCULATE (
+    SUM ( Fact_PassThrough_Exclusions[Total_Charge_Amount] ),
+    Fact_PassThrough_Exclusions[Exclusion_Type] = "DRUG"
+)
+
+Medical Devices Spend (£) = 
+CALCULATE (
+    SUM ( Fact_PassThrough_Exclusions[Total_Charge_Amount] ),
+    Fact_PassThrough_Exclusions[Exclusion_Type] = "DEVICE"
+)
+
+Total Pass-Through Exclusions (£) = 
+[High-Cost Drugs Spend (£)] + [Medical Devices Spend (£)]
+
+Total Commissioned Contract Position (£) = 
+[Total SUS Validated Spend (£)] + [Total Pass-Through Exclusions (£)]
+
+// --- 4. JAG Endoscopy Diagnostic & Quality KPIs ---
+Total JAG GI Procedures = 
+SUM ( JAG_Endoscopy_Quality[Total_GI_Procedures] )
+
+JAG 6-Week Diagnostic Wait Breaches = 
+SUM ( JAG_Endoscopy_Quality[6_Week_Diagnostic_Wait_Breaches] )
+
+JAG 6-Week Breach Rate (%) = 
+DIVIDE (
+    [JAG 6-Week Diagnostic Wait Breaches],
+    [Total JAG GI Procedures],
+    0
+)
+
+Average Caecal Intubation Rate (%) = 
+AVERAGE ( JAG_Endoscopy_Quality[Caecal_Intubation_Rate_Pct] )

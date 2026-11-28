@@ -1,0 +1,28 @@
+// ============================================================================
+// Script Name : calendar.dax
+// Author      : Richard Edwards
+// Description : Generates an NHS Financial Year (April - March) Date Dimension
+//               with FY label (e.g., 2026/27) and NHS Month Number (1 = April).
+//
+// Revision History:
+// Version  Date         Author            Summary
+// -------  -----------  ----------------  ------------------------------------
+// 1.0      28-Nov-2026  Richard Edwards   Initial NHS Financial Year DAX Date Dimension
+// ============================================================================
+
+Dim_Calendar = 
+ADDCOLUMNS (
+    CALENDAR ( DATE ( 2026, 4, 1 ), DATE ( 2027, 3, 31 ) ),
+    "Year", YEAR ( [Date] ),
+    "MonthNumber", MONTH ( [Date] ),
+    "MonthName", FORMAT ( [Date], "MMM YYYY" ),
+    "ReportingPeriod", FORMAT ( [Date], "YYYY-MM" ),
+    "NHS_Financial_Year", 
+        IF ( 
+            MONTH ( [Date] ) >= 4, 
+            FORMAT ( YEAR ( [Date] ), "0000" ) & "/" & RIGHT ( FORMAT ( YEAR ( [Date] ) + 1, "0000" ), 2 ),
+            FORMAT ( YEAR ( [Date] ) - 1, "0000" ) & "/" & RIGHT ( FORMAT ( YEAR ( [Date] ), "0000" ), 2 )
+        ),
+    "NHS_Month_Num", 
+        IF ( MONTH ( [Date] ) >= 4, MONTH ( [Date] ) - 3, MONTH ( [Date] ) + 9 )
+)
